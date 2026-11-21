@@ -14,11 +14,11 @@ export function AuthLayout(){
     return <Outlet />
 }
 export function GuestLayout(){
-    const {User,LoadingUser}=useAppContext()
+    const {user,LoadingUser}=useAppContext()
     if (LoadingUser){
         return <Loading/>
     }
-    if (User){
+    if (user){
         return <Navigate to="/" replace/>
     }
     return <Outlet/>
