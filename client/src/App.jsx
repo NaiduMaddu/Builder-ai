@@ -1,8 +1,8 @@
 import React from 'react'
 import {Routes,Route} from "react-router-dom"
-import Authpage from './pages/Authpage'
+import Authpage from './pages/AuthPage'
 import { GuestLayout,AuthLayout } from './pages/Layout'
-import Homepage from './pages/Homepage'
+import Homepage from './pages/HomePage'
 import BuilderPage from './pages/BuilderPage'
 import PreviewPage from './pages/PreviewPage'
 const App = () => {
