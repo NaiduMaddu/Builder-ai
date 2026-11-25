@@ -1,12 +1,22 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import api from "../api/api";
 import toast from 'react-hot-toast'
 import {useNavigate } from "react-router-dom";
 const AppContext=createContext(undefined);
 export function AppContextProvider({children}){
+    // Auth states
     const [user,SetUser]=useState(null);
     const [LoadingUser,SetLoadingUser]=useState(true);
     const navigate=useNavigate()
+    // States
+    const [projects,Setproject]=useState([])
+    const [LoadingProject,SetLoadingProject]=useState(true);
+    const [ActiveProject,SetActiveProject]=useState(null)
+    const [LoadingActiveProject,SetLoadingActiveProject]=useState(true)
+    const [ChatLoading,SetChatLoading]=useState(false)
+    const [GeneratingProject,SetGeneratingProject]=useState(false)
+    const [ActiveFile,SetActiveFile]=useState("/App.js")
+    const [ShowCode,SetShowCode]=useState(false)
     //Auth Actions
     const checkSession=async ()=>{
         try{
@@ -43,7 +53,7 @@ export function AppContextProvider({children}){
             navigate("/")
         } catch (error) {
             console.error(`Registration Failed : ${error}`)
-            err_msg=error?.response?.data?.error || "Registration Failed"
+            const err_msg=error?.response?.data?.error || "Registration Failed"
             toast.error(err_msg);
             throw new Error(err_msg);
         }
@@ -54,8 +64,116 @@ export function AppContextProvider({children}){
         checkSession()
     },[])
 
+    const logout=async ()=>{
+        try {
+        await api.post("/api/auth/logout")
+        SetUser(null)
+        Setproject([])
+        SetActiveProject(null)
+        toast.success("Successfully logged out")
+        navigate("/")
+        } catch (error) {
+            console.error("Logout failes",error)
+            toast.error("Logout Failed")
+        }
+    }
+    // Project Actions
+    const loadprojects= useCallback(async()=>{
+        if (!user) return;
+        try {
+            const {data}= await api.get("/api/projects")
+            Setproject(data)
+            console.log(projects)
+        } catch (error) {
+            console.error("Unable load the projects",error)
+            toast.error("Failed to load project lists.")
+        }
+        finally{
+            SetLoadingProject(false)
+        }
+    },[user])
+    // loadproject
+    const loadproject=async(id,silent=false)=>{
+        if(!user) return;
+        if(!silent) SetLoadingActiveProject(true)
+            try {
+               const {data}=await api.get(`/api/projects/${id}`)
+               SetActiveProject(data) 
+               const files=Object.keys(data);
+               if (files.length>0){
+                SetActiveFile(
+                    (prev)=>{
+                        if (files.includes(prev)) return;
+                        if (files.includes("/App.js")) return "/App.js"
+                        return files[0]
+               }
+                )
+               }
+            } catch (error) {
+                console.error("Failed to load project",error)
+                if (!silent){
+                    toast.error("Failed to load project")
+                    navigate("/")
+                }
+            }
+            finally{
+                if(!silent){
+                    SetLoadingActiveProject(false)
+                }
+            }
+    }
+    useEffect(()=>{
+        if (!ActiveProject?._id || !user) return;
+        const isOngoing=ActiveProject._status=="generating" || ActiveProject._status=="pending" || ActiveProject._status=="revising"
+        if(isOngoing){
+            SetChatLoading(true)
+            const interval=setInterval(()=>{
+                loadproject(ActiveProject._id,true)
+            },2000);
+            return ()=>clearInterval(interval)
+        }
+        else{
+            SetChatLoading(false)
+        }
+    },[ActiveProject?._id,ActiveProject?._status,loadproject,user])
+
+    const Handle_Generate=useCallback(async (prompt)=>{
+        if(!user) return;
+        SetGeneratingProject(true)
+        try {
+            const {data}=await api.post("/api/projects",{prompt})
+            toast.success("Ai Agent is planning structure...")
+            navigate(`/builder/${data._id}`)
+        } catch (error) {
+            console.error("Failed to generate project",error)
+            toast.error(error?.response?.data?.error||"Failed to generate project...")
+        }
+        finally{
+            SetGeneratingProject(false)
+        }
+    },[navigate,user])
+
+    const Handle_Delete=useCallback(async (id)=>{
+    if(!user) return;
+    try {
+        const {data}=await api.delete("/api/projects",{id})
+        Setproject((prev)=>{
+            prev.filter((p)=>{
+                return p._id!=id
+            })
+        })
+        toast.success("Project deleted successfully...")
+    } catch (error) {
+        console.error("Failed to delete project",error)
+        toast.error(error?.response?.data?.error||"Failed to delete project...")
+    }
+},[user])
     return (
-        <AppContext.Provider value={{user,LoadingUser,login,register}}>
+        <AppContext.Provider value={{user,LoadingUser,login,register,
+        projects,LoadingProject,ActiveProject,
+        LoadingActiveProject,ChatLoading,GeneratingProject,ActiveFile,ShowCode,
+        logout,Handle_Delete,Handle_Generate,loadproject,loadprojects
+        }}>
             {children}
         </AppContext.Provider>
     )
