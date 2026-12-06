@@ -6,6 +6,7 @@ import Homepage from './pages/HomePage'
 import BuilderPage from './pages/BuilderPage'
 import PreviewPage from './pages/PreviewPage'
 import { Toaster } from 'react-hot-toast'
+import PublishPage from './pages/PublishPage'
 const App = () => {
   return (
     <>
@@ -24,6 +25,8 @@ const App = () => {
       </Route>
       {/*Fallback route*/}
       <Route path='*' element={<Navigate to={"/"} replace/>}/>
+      {/* Public routes */}
+      <Route path="/publish/:id" element={<PublishPage/>}/>
     </Routes>
     </>
   )

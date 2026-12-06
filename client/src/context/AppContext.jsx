@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import api from "../api/api";
 import toast from 'react-hot-toast'
 import {useNavigate } from "react-router-dom";
+import { HalfNote, Hand, User } from "lucide-react";
+import debounce from "lodash.debounce"
 const AppContext=createContext(undefined);
 export function AppContextProvider({children}){
     // Auth states
@@ -37,7 +39,6 @@ export function AppContextProvider({children}){
             SetUser(data.user)
             toast.success("Welcome Back")
             navigate("/")
-            console.log("navigated to home ")
         } catch (error) {
             console.error(`Login Failed : ${error}`)
             const err_msg=error?.response?.data?.error || "Invalid email or password"
@@ -83,7 +84,6 @@ export function AppContextProvider({children}){
         try {
             const {data}= await api.get("/api/projects")
             Setproject(data)
-            console.log(projects)
         } catch (error) {
             console.error("Unable load the projects",error)
             toast.error("Failed to load project lists.")
@@ -168,11 +168,60 @@ export function AppContextProvider({children}){
         toast.error(error?.response?.data?.error||"Failed to delete project...")
     }
 },[user])
+
+    const Handle_Chat=useCallback(async (prompt)=>{
+        if (!user || !ActiveProject) return;
+        SetChatLoading(true)
+        try {
+           const data= await api.post(`/api/projects/${ActiveProject._id}/chat`)
+            SetActiveProject(data)
+            if(data.errors && data.errors.length>0){
+                toast.error(`${data.errors.length} revision patch(es) failed`)
+            }
+            else{
+                toast.success(`Updated to version ${data.version}`)
+            }
+        } catch (error) {
+                console.error("Revision request failed:",error);
+                toast.error(error?.response?.data?.error || "Revision request failed");
+        }
+        finally{
+            SetChatLoading(false)
+        }
+    },[ActiveProject,user])
+
+
+    const debouncedSave=useMemo(()=>
+        debounce(async(files,id)=>{
+            try {
+                await api.put(`/api/projects/${id}/files`,{files});
+            } catch (error) {
+                console.error("Failed to save modifications",error)
+                toast.error("Failed to save modifications")
+            }
+        },1000)
+    ,[])
+    useEffect(()=>{
+        return ()=>{
+            debouncedSave.cancel()
+        }
+    },[debouncedSave])
+    const updateProjectFiles=useCallback(
+        async (files) => {
+            if (!ActiveProject || ! user) return;
+            debouncedSave(files,ActiveProject._id)
+            
+        },
+        [ActiveProject,user,debouncedSave]
+    )
+
+
     return (
         <AppContext.Provider value={{user,LoadingUser,login,register,
         projects,LoadingProject,ActiveProject,
-        LoadingActiveProject,ChatLoading,GeneratingProject,ActiveFile,ShowCode,
-        logout,Handle_Delete,Handle_Generate,loadproject,loadprojects
+        LoadingActiveProject,ChatLoading,GeneratingProject,ActiveFile,ShowCode,SetActiveFile,SetShowCode,
+        logout,Handle_Delete,Handle_Generate,loadproject,loadprojects,Handle_Chat,
+        updateProjectFiles
         }}>
             {children}
         </AppContext.Provider>
