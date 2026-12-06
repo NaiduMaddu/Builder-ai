@@ -53,7 +53,7 @@ bg-[url('/bg-img.png')] bg-cover bg-center bg-no-repeat">
           <Prompt_input onsubmit={Handle_Generate}
           loading={GeneratingProject} autofocus
           placeholder={'Create a portifolio website....'}
-          autoFocus/>
+          autoFocus varient={"glass"}/>
           </div>
           <div className='masked-marquee w-full mt-4 max-w-2xl overflow-hidden py-1'>
             <div className='animate-marquee gap-3'>
@@ -114,7 +114,7 @@ bg-[url('/bg-img.png')] bg-cover bg-center bg-no-repeat">
                   hover:bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity'>
                     <TrashIcon size={14}/>
                   </button>
-                  <ArrowRightIcon size={14} className='text-zinc-200
+                  <ArrowRightIcon size={14} className='text-red-200
                   group-hover:text-white'/>
                   </div>
                   </div>
