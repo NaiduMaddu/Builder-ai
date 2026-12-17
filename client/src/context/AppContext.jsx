@@ -35,7 +35,6 @@ export function AppContextProvider({children}){
     const login=async (email ,password) => {
         try {
             const {data}=await api.post('/api/auth/login',{email,password})
-            console.log("api response recived",data)
             SetUser(data.user)
             toast.success("Welcome Back")
             navigate("/")
