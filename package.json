@@ -1,14 +1,17 @@
 {
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.145",
     "@tailwindcss/vite": "^4.3.5",
+    "ai": "^7.1.21",
     "lucide-react": "^1.74.0",
-    "tailwindcss": "^4.3.5"
+    "p-map": "^7.1.2",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
   },
   "name": "builder-ai",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "devDependencies": {},
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },

@@ -1,4 +1,4 @@
-import {User} from "models/UserSchema.js"
+import {User} from "../models/UserSchema.js"
 import jwt from "jsonwebtoken"
 const setCookie=(res,payload)=>{
     const JWT_SECRET=process.env.JWT_SECRET || "Fallback Secret"
