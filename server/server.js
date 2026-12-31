@@ -4,15 +4,16 @@ import "dotenv/config";
 import cookieParser from "cookie-parser";
 import { Connect_to_Database } from "./config/db.js";
 import authRouter from "./Routes/authRoutes.js";
+import projectRouter from "./Routes/projectRoutes.js";
 
 const app=express()
 
-Connect_to_Database()
+await Connect_to_Database()
 app.use(cors({origin:process.env.ORIGINS.split(","),credentials:true}))
 app.use(express.json())
 app.use(cookieParser())
 app.use("/api/auth",authRouter)
-app.get("/",(req,res)=>res.send("Server is Live"))
+app.use("api/projects",projectRouter)
 
 
 
